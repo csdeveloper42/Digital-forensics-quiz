@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Digital Forensics Quiz – Multi‑Paper + Global Timer</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        }
+        body {
+            background: #f1f5f9;
+            margin: 0;
+            padding: 20px;
+        }
+        .quiz-container {
+            max-width: 1300px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 28px;
+            box-shadow: 0 20px 35px -10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .quiz-header {
+            background: #0f2b3d;
+            color: white;
+            padding: 20px 30px;
+        }
+        .quiz-header h1 {
+            margin: 0 0 8px 0;
+            font-size: 1.8rem;
+        }
+        .controls-bar {
+            background: #eef2f6;
+            padding: 15px 25px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            border-bottom: 1px solid #cbd5e1;
+            align-items: flex-end;
+        }
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-width: 140px;
+        }
+        .control-group label {
+            font-weight: 600;
+            font-size: 0.8rem;
+            color: #1e3a5f;
+        }
+        select, button {
+            padding: 8px 14px;
+            border-radius: 40px;
+            border: 1px solid #cbd5e1;
+            background: white;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        button {
+            background: #1e4663;
+            color: white;
+            border: none;
+        }
+        button:hover {
+            background: #0f2b3d;
+        }
+        .reset-btn {
+            background: #9e2d2f;
+        }
+        .mode-active {
+            background: #0f2b3d;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+        .doc-selector-area {
+            background: #f8fafc;
+            padding: 15px 25px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .doc-checkboxes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 8px;
+        }
+        .doc-checkboxes label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: white;
+            padding: 5px 12px;
+            border-radius: 40px;
+            border: 1px solid #cbd5e1;
+            cursor: pointer;
+        }
+        .timer-area {
+            background: #fff6e0;
+            padding: 12px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            border-bottom: 1px solid #f0e2b6;
+        }
+        .global-timer {
+            font-family: monospace;
+            font-size: 2rem;
+            font-weight: bold;
+            background: #2c3e2f;
+            color: #ffd966;
+            padding: 5px 18px;
+            border-radius: 60px;
+        }
+        .progress-area {
+            background: #ffffff;
+            padding: 15px 25px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .progress-text {
+            font-size: 0.85rem;
+            margin-bottom: 6px;
+        }
+        .progress-bar-bg {
+            background: #e2e8f0;
+            border-radius: 20px;
+            height: 10px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            background: #2c7a4d;
+            width: 0%;
+            height: 100%;
+            transition: width 0.2s;
+        }
+        .score-badge {
+            margin-top: 10px;
+            font-weight: bold;
+            background: #e9f5eb;
+            padding: 6px 12px;
+            border-radius: 30px;
+            display: inline-block;
+        }
+        .questions-panel {
+            padding: 25px;
+            background: #ffffff;
+        }
+        .question-card {
+            border: 1px solid #e2edf7;
+            border-radius: 24px;
+            padding: 20px;
+            margin-bottom: 24px;
+            background: #fefefe;
+        }
+        .q-text {
+            font-weight: 700;
+            font-size: 1.05rem;
+            margin-bottom: 12px;
+        }
+        .options {
+            margin: 12px 0 8px 20px;
+        }
+        .option {
+            margin: 8px 0;
+        }
+        textarea {
+            width: 100%;
+            border-radius: 16px;
+            border: 1px solid #cbd5e1;
+            padding: 10px;
+            font-family: inherit;
+            margin: 10px 0;
+        }
+        .btn-reveal, .btn-model {
+            background: #3482b0;
+            margin-right: 12px;
+            margin-top: 8px;
+        }
+        .correct-highlight {
+            background: #dff0e2;
+            border-left: 6px solid #2c7a4d;
+        }
+        .incorrect-highlight {
+            background: #ffe6e5;
+            border-left: 6px solid #c7362b;
+        }
+        .navigation {
+            display: flex;
+            justify-content: space-between;
+            margin: 20px 0 10px;
+        }
+        .hidden {
+            display: none;
+        }
+        .mode-btn {
+            background: #e2e8f0;
+            color: #1e293b;
+        }
+        .warning-timer {
+            color: #c2410c;
+            background: #ffedd5;
+        }
+        @media (max-width: 700px) {
+            .controls-bar, .doc-checkboxes { flex-direction: column; }
+            .global-timer { font-size: 1.4rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="quiz-container" id="quizApp">
+    <div class="quiz-header">
+        <h1>📱 Digital Forensics Exam Prep</h1>
+        <p>Select multiple documents | Global timer (30s per MCQ) in Hard mode</p>
+    </div>
+
+    <!-- Document multi‑select -->
+    <div class="doc-selector-area">
+        <div style="font-weight:600; margin-bottom:8px;">📂 Select documents to include in this quiz:</div>
+        <div class="doc-checkboxes" id="docCheckboxes"></div>
+        <div id="totalMcqInfo" style="margin-top: 10px; font-size:0.9rem; color:#2c5282;"></div>
+    </div>
+
+    <div class="controls-bar">
+        <div class="control-group">
+            <label>⚙️ Difficulty</label>
+            <select id="difficultySelect">
+                <option value="easy">🟢 Easy (no timer, answers visible)</option>
+                <option value="hard">🔴 Hard (timer + no answer reveals)</option>
+            </select>
+        </div>
+        <div class="control-group">
+            <label>📋 Question type</label>
+            <select id="typeFilter">
+                <option value="all">All Questions</option>
+                <option value="mcq">MCQs only</option>
+                <option value="short">Short answer only</option>
+            </select>
+        </div>
+        <div class="control-group">
+            <label>📖 Display mode</label>
+            <div style="display: flex; gap: 6px;">
+                <button id="modeAllBtn" class="mode-btn mode-active">All at once</button>
+                <button id="ModeOneBtn" class="mode-btn">One by one</button>
+            </div>
+        </div>
+        <button id="resetQuizBtn" class="reset-btn">⟳ Reset Quiz</button>
+        <button id="submitScoreBtn">✅ Submit & Score MCQs</button>
+    </div>
+
+    <!-- Global timer (only visible in hard mode) -->
+    <div id="timerContainer" class="timer-area hidden">
+        <span>⏱️ Time remaining (30s per MCQ):</span>
+        <span id="globalTimerDisplay" class="global-timer">00:00</span>
+    </div>
+
+    <div class="progress-area">
+        <div class="progress-text" id="progressText">Answered 0 / 0 MCQs</div>
+        <div class="progress-bar-bg"><div class="progress-fill" id="progressFill"></div></div>
+        <div id="scoreDisplay" class="score-badge hidden"></div>
+    </div>
+    <div class="questions-panel" id="questionsPanel"></div>
+</div>
+
+<script>
+    // --------------------------------------------------------------
+    // COMPLETE DATA FOR ALL 8 DOCUMENTS (exactly as before)
+    // --------------------------------------------------------------
+    const documentsData = [
+        { id: 1, name: "ACPO – Principles of Digital Forensics", mcqs: [
+            { text: "What does ACPO stand for?", options: ["Association of Cyber Police Officers","Association of Chief Police Officers","Advisory Committee on Police Operations","Agency for Cyber Protection and Oversight"], correctIndex: 1, explanation: "ACPO = Association of Chief Police Officers." },
+            { text: "Which version of the ACPO Good Practice Guide for Digital Evidence is referenced?", options: ["Version 3","Version 4","Version 5","Version 6"], correctIndex: 2, explanation: "Version 5 (2012)." },
+            { text: "According to ACPO Principle 1, what should not be changed?", options: ["Chain of custody","Data which may subsequently be relied upon in court","Operating system version","Investigator's notes"], correctIndex: 1, explanation: "No action should change court-relevant data." },
+            { text: "Why does ACPO Principle 1 mention powering on/off?", options: ["Always safe","Does not affect evidence","It changes data on device","Required by law"], correctIndex: 2, explanation: "Powering changes data." },
+            { text: "According to ACPO Principle 2, if accessing original data, the person must be:", options: ["Authorised by judge","Competent and able to explain actions","Senior police officer","Accompanied"], correctIndex: 1, explanation: "Competent and able to explain." },
+            { text: "According to ACPO Principle 3, what must be created and preserved?", options: ["Backup","Audit trail of all processes","Video recording","Confession"], correctIndex: 1, explanation: "Audit trail." },
+            { text: "What should independent third party achieve using audit trail?", options: ["Modify evidence","Destroy evidence","Same result","Interview suspect"], correctIndex: 2, explanation: "Achieve same result." },
+            { text: "According to ACPO Principle 4, who has overall responsibility?", options: ["Forensic analyst","IT department","Person in charge of investigation","External auditor"], correctIndex: 2, explanation: "Person in charge." },
+            { text: "Are ACPO guidelines UK laws?", options: ["Yes","No, guiding principles","Only in England","International treaties"], correctIndex: 1, explanation: "Guiding principles." },
+            { text: "When was v5 last updated?", options: ["2005","2010","2012","2015"], correctIndex: 2, explanation: "2012." },
+            { text: "Why still relevant?", options: ["Same software","Principles not hardware/software specific","No new evidence","Legal requirement"], correctIndex: 1, explanation: "Not tied to specific tech." },
+            { text: "Who originally drew up ACPO?", options: ["UK law enforcement","EU","Interpol","Private firms"], correctIndex: 0, explanation: "UK law enforcement." },
+            { text: "What does Principle 3 call 'paperwork'?", options: ["Confession","Warrant","Documentation of each step","Quality manual"], correctIndex: 2, explanation: "Documentation of steps." },
+            { text: "According to Principle 1, whose actions are restricted?", options: ["Lead investigator","Law enforcement & agents","External experts","Suspect"], correctIndex: 1, explanation: "Law enforcement & agents." },
+            { text: "Main goal of ACPO guidelines?", options: ["Arrest more","Integrity intact, no manipulation","Speed","Storage"], correctIndex: 1, explanation: "Integrity and no manipulation." }
+        ], short: [
+            { text: "What are the four ACPO principles in brief?", modelAnswer: "1: Do not change data. 2: Competent if accessing original. 3: Audit trail. 4: Person in charge responsible." },
+            { text: "Why does powering on/off potentially violate ACPO Principle 1?", modelAnswer: "Changes data on device (timestamps, temporary files)." },
+            { text: "Who has adopted ACPO besides UK law enforcement?", modelAnswer: "Cyber professionals in the UK and some international practitioners." },
+            { text: "What is the role of the audit trail?", modelAnswer: "Records processes for reproducibility." },
+            { text: "How do ACPO guidelines help the justice system?", modelAnswer: "Ensure integrity, unbiased evidence." }
+        ] },
+        { id: 2, name: "Digital Device Basics", mcqs: [
+            { text: "Which of the following is NOT listed as a type of digital device?", options: ["Desktop computers","Raspberry Pi","Mainframe servers","USB drives"], correctIndex: 2, explanation: "Mainframe not listed." },
+            { text: "Why can volatile data sources like RAM sticks be problematic?", options: ["Cannot collect","Collection changes original data","Encrypted","Too small"], correctIndex: 1, explanation: "Collection makes changes." },
+            { text: "What is a mechanical HDD made of?", options: ["Platters with magnetic material","Solid-state chip","Flash memory","Optical discs"], correctIndex: 0, explanation: "One or more platters." },
+            { text: "How many data bytes in a sector?", options: ["571","512","1024","256"], correctIndex: 1, explanation: "512 data bytes." },
+            { text: "Purpose of sector header?", options: ["Store content","ID, CHS, CRC","Encryption keys","Passwords"], correctIndex: 1, explanation: "ID, CHS, CRC." },
+            { text: "How can a sector hide data?", options: ["Encrypt","Flag as 'bad'","Delete FAT","Cloud"], correctIndex: 1, explanation: "Flag as bad, ignored by OS." },
+            { text: "What is RAM slack?", options: ["Free space","Remaining bytes in last sector filled with RAM data","Cluster gap","Unused SSD space"], correctIndex: 1, explanation: "RAM slack = RAM data filling leftover sector bytes." },
+            { text: "Why is slack space valuable?", options: ["OS files","Passwords/usernames from RAM","Never overwritten","Boot sector"], correctIndex: 1, explanation: "Contains passwords, open file bits." },
+            { text: "SSD feature causing recovery issues?", options: ["Magnetic decay","Wear-levelling","Slow speed","Incompatibility"], correctIndex: 1, explanation: "Wear-levelling moves data." },
+            { text: "Why image SSD immediately?", options: ["Slow to image","Avoid data loss from garbage collection","Cannot image twice","Legal"], correctIndex: 1, explanation: "Prevent loss from wear-levelling & GC." },
+            { text: "Which file system not compatible with mechanical drives on Apple?", options: ["NTFS","FAT32","APFS","HFS+"], correctIndex: 2, explanation: "APFS requires SSD." },
+            { text: "What does MBR stand for?", options: ["Master Boot Record","Main Boot Routine","Memory Buffer Register","Master BIOS Register"], correctIndex: 0, explanation: "Master Boot Record." },
+            { text: "How many partitions can MBR support?", options: ["128","4","16","Unlimited"], correctIndex: 1, explanation: "4 partitions max." },
+            { text: "Common mistake about base unit?", options: ["Call it motherboard","Call it CPU","Call it hard drive","Call it graphics card"], correctIndex: 1, explanation: "Base unit is NOT a CPU." },
+            { text: "Four SIM card sizes?", options: ["Standard,Micro,Nano,Pico","Full-size, mini, micro, nano","A,B,C,D","1FF,2FF,3FF,4FF"], correctIndex: 1, explanation: "Full, mini, micro, nano." }
+        ], short: [
+            { text: "What is the CHS formula for total bytes?", modelAnswer: "Cylinders × Heads × Sectors = total sectors; total sectors × Bytes per sector = total bytes." },
+            { text: "Explain RAM slack vs file slack.", modelAnswer: "RAM slack = leftover bytes in last sector filled with RAM data. File slack = remaining sectors in cluster padded to fill cluster." },
+            { text: "Why does wear-levelling cause data recovery problems?", modelAnswer: "Moves data; old addresses go to garbage collector and are overwritten." },
+            { text: "Why might Autopsy not work on macOS High Sierra?", modelAnswer: "APFS not supported; need FTK, EnCase, or BlackLight." },
+            { text: "How does GPT differ from MBR in partition handling?", modelAnswer: "MBR stores table in MBR (max 4 partitions); GPT uses a pointer allowing up to 128 partitions." }
+        ] },
+        { id: 3, name: "The Crime Scene (Lab 2a)", mcqs: [
+            { text: "What is the first thing when processing a crime scene for digital evidence?", options: ["Bag and tag immediately","Photograph entire scene and take contemporaneous notes","Power off computers","Interview witnesses"], correctIndex: 1, explanation: "First: photograph entire scene and notes." },
+            { text: "Next step after overall photo?", options: ["Remove drives","Use artefact markers, then photograph again","Bag all devices","Live forensics"], correctIndex: 1, explanation: "Place markers, photograph with markers." },
+            { text: "Which devices have priority?", options: ["Powered-off desktops","Printers","Live devices (volatile data)","External HDDs"], correctIndex: 2, explanation: "Live devices – volatile data urgent." },
+            { text: "Recommended bag for mobile devices?", options: ["Antistatic","Paper","Faraday","Zip-lock"], correctIndex: 2, explanation: "Faraday bag prevents remote wipe." },
+            { text: "What should hard drives go into first?", options: ["Faraday","Antistatic","Paper","Cardboard"], correctIndex: 1, explanation: "Antistatic bag." },
+            { text: "What does 'contemporaneous notes' mean?", options: ["Typed later","Written as you go","Dictated","From memory"], correctIndex: 1, explanation: "Written as you go." },
+            { text: "Why is chain of custody critical?", options: ["Saves time","Defence can argue evidence tampering if gaps exist","Replaces photos","Only for mobiles"], correctIndex: 1, explanation: "Incomplete chain allows defence to argue planted evidence." },
+            { text: "Key rule when transporting evidence?", options: ["Leave in locked car","Stop for fuel and pay inside","Never leave unattended","Only lead investigator"], correctIndex: 2, explanation: "Never leave evidence unattended." },
+            { text: "Purpose of hardware write-blocker?", options: ["Speed up","Prevent changes to suspect drive","Encrypt","Connect to internet"], correctIndex: 1, explanation: "Prevents writes to suspect drive." },
+            { text: "Which forensic format is 'dd'?", options: ["E01","AFF","SMART","RAW"], correctIndex: 3, explanation: "RAW = dd format." },
+            { text: "Disadvantage of RAW format?", options: ["Not readable","Same space + can be manipulated","Always compressed","No checksums"], correctIndex: 1, explanation: "RAW takes same space and is editable." },
+            { text: "Which format includes header with case info, checksums, MD5?", options: ["RAW","AFF","E01","SMART"], correctIndex: 2, explanation: "E01 (Expert Witness) includes metadata and hashes." },
+            { text: "First segment extension for E01?", options: [".E01",".E00",".AFF",".DD"], correctIndex: 0, explanation: "Starts .E01, then .E02." },
+            { text: "Which open source format has no size restrictions?", options: ["E01","RAW","SMART","AFF"], correctIndex: 3, explanation: "AFF = Advanced Forensic Format." },
+            { text: "Why can't you save image to suspect drive during live acquisition?", options: ["Overwrites evidence","Too slow","No space","Illegal"], correctIndex: 0, explanation: "Would alter potential evidence." }
+        ], short: [
+            { text: "Three main steps before bagging/tagging?", modelAnswer: "1. Photograph entire scene + notes. 2. Place number markers, photograph again. 3. Then bag/tag." },
+            { text: "Difference live acquisition vs dead box?", modelAnswer: "Live: powered-on, volatile data priority. Dead box: powered-off, remove drive, use write-blocker." },
+            { text: "Why Faraday bags for mobiles?", modelAnswer: "Prevent remote wiping or data changes." },
+            { text: "What info does E01 header contain?", modelAnswer: "Date/time, examiner name, optional notes, password, own checksum." },
+            { text: "Benefit of RAW for repairing MBR?", modelAnswer: "RAW can be edited in hex editor to correct MBR and see hidden partitions." }
+        ] },
+        { id: 4, name: "UK Legislation (Lab 6)", mcqs: [
+            { text: "What must a digital forensics professional never decide?", options: ["Which tool to use","Guilt or innocence","Whether to image","Chain of custody"], correctIndex: 1, explanation: "Never decide guilt/innocence – court decides." },
+            { text: "Which UK Act is described as important for forensics?", options: ["Data Protection Act","Copyright Act","Computer Misuse Act 1990","Human Rights Act"], correctIndex: 2, explanation: "Computer Misuse Act 1990." },
+            { text: "Key term within Computer Misuse Act 1990?", options: ["Reasonable force","Unauthorised access","Intellectual property","Data breach"], correctIndex: 1, explanation: "Unauthorised access." },
+            { text: "Using someone else's login to access a spreadsheet – which section?", options: ["Section 1","Section 2","Section 3","Section 3ZA"], correctIndex: 0, explanation: "Section 1 = unauthorised access." },
+            { text: "Saving copy of unauthorised spreadsheet to USB – which section?", options: ["Section 1","Section 2","Section 3","Section 3A"], correctIndex: 1, explanation: "Section 2 = with intent." },
+            { text: "Deleting original file after saving copy – which section?", options: ["Section 1","Section 2","Section 3","Section 3ZA"], correctIndex: 2, explanation: "Section 3 = impairing operation." },
+            { text: "Purpose of amendments like section 3ZA?", options: ["Repeal","Tidy up and be more specific","Increase penalties","Remove sections"], correctIndex: 1, explanation: "To clarify." },
+            { text: "Data Protection Act 2018 followed which European regulation?", options: ["ePrivacy","GDPR","NIS Directive","Convention"], correctIndex: 1, explanation: "GDPR." },
+            { text: "Difference between regulation and directive?", options: ["Regulation optional","Regulation immediately enforced with deadline; directive result x by date, method flexible","Regulation only EU","None"], correctIndex: 1, explanation: "Regulation = do by date; directive = achieve result." },
+            { text: "Why did GDPR affect companies outside EU?", options: ["Global treaty","Anyone collecting EU persons' data must comply","EU forced all","UN law"], correctIndex: 1, explanation: "Applies worldwide for EU citizen data." },
+            { text: "What happened to some websites after GDPR?", options: ["Moved servers","Blocked EU users to avoid fines","Became compliant","Paid fee"], correctIndex: 1, explanation: "Some blocked EU users due to non‑compliance." },
+            { text: "How preserved in UK after Brexit?", options: ["Removed","Written into Data Protection Act 2018","Voluntary","Replaced"], correctIndex: 1, explanation: "GDPR written into DPA 2018." },
+            { text: "Which right does updated Data Protection Act give data subjects?", options: ["Access any computer","Right to be forgotten","Delete company data","Email copies"], correctIndex: 1, explanation: "Right to be forgotten." },
+            { text: "Which Act covers copyright, designs, patents?", options: ["Computer Misuse Act","Data Protection Act","Copyright, Designs and Patents Act 1988","Intellectual Property Act"], correctIndex: 2, explanation: "Copyright, Designs and Patents Act 1988." },
+            { text: "What helps professionals stick to standard behaviours?", options: ["GDPR","CMA 1990","ACPO guidelines","Copyright Act"], correctIndex: 2, explanation: "ACPO guidelines." }
+        ], short: [
+            { text: "If person deletes data on authorised computer, how handle?", modelAnswer: "Document evidence; lawyers/court decide if unauthorised access." },
+            { text: "Three main sections of CMA 1990 described?", modelAnswer: "S1: unauthorised access. S2: access with intent. S3: impairing operation." },
+            { text: "Why GDPR big news for non-EU companies?", modelAnswer: "Applies to any company collecting EU citizen data; risk of fines." },
+            { text: "How does GDPR affect UK after Brexit?", modelAnswer: "Written into DPA 2018; still applies when handling EU citizen data." },
+            { text: "Role of digital forensics professional regarding law?", modelAnswer: "Understand relevant aspects, follow law, never decide guilt/innocence." }
+        ] },
+        { id: 5, name: "CHS Maths & Computer Components", mcqs: [
+            { text: "Drive: C=1023, H=255, S=63, BpS=512. Size?", options: ["4.2 GB","8.4 GB","16.8 GB","33.6 GB"], correctIndex: 1, explanation: "1023*255*63=16,430,495; *512=8.41 GB ≈8.4 GB." },
+            { text: "C=1023, H=240, S=63, BpS=512. Size?", options: ["5.2 GB","6.5 GB","7.9 GB","9.1 GB"], correctIndex: 2, explanation: "1023*240*63=15,467,760; *512=7.92 GB ≈7.9 GB." },
+            { text: "C=1023, H=16, S=63, BpS=512. Size?", options: ["528 MB","1.05 GB","2.1 GB","4.2 GB"], correctIndex: 0, explanation: "1023*16*63=1,031,184; *512=528 MB." },
+            { text: "In CHS formula, what does 'BpS' stand for?", options: ["Bits per Sector","Bytes per Sector","Blocks per Segment","Buffers per Second"], correctIndex: 1, explanation: "Bytes per Sector." },
+            { text: "What two categories of components must you label in diagram?", options: ["Primary & Secondary","Inside & Outside the computer","Hardware & Software","Volatile & Non-volatile"], correctIndex: 1, explanation: "Inside and outside the computer." },
+            { text: "Which is an 'Inside the computer' component?", options: ["Keyboard","Monitor","Motherboard","Printer"], correctIndex: 2, explanation: "Motherboard is internal." }
+        ], short: [
+            { text: "Write the full CHS formula for total bytes.", modelAnswer: "Total Bytes = (Cylinders × Heads × Sectors) × Bytes per Sector." },
+            { text: "Drive: 1023 cyl, 255 heads, 63 sectors, 512 BpS – show calculation to GB.", modelAnswer: "1023×255×63=16,430,495 sectors; ×512=8,412,413,440 bytes ≈8.4 GB." },
+            { text: "What two main sections must your 'Computer Components' diagram include?", modelAnswer: "Inside the computer and outside the computer." },
+            { text: "Why label both internal and external components?", modelAnswer: "To identify evidence and return devices to original state." },
+            { text: "When should you complete CHS maths tasks?", modelAnswer: "When indicated in the session slides." }
+        ] },
+        { id: 6, name: "Windows Registry (Lab 4)", mcqs: [
+            { text: "What type of database is the Windows Registry?", options: ["Relational","Hierarchical","Flat-file","Object-oriented"], correctIndex: 1, explanation: "Hierarchical database." },
+            { text: "Which can use the registry?", options: ["Only UI","Only drivers","Kernel, drivers, services, SAM, UI","Only SAM"], correctIndex: 2, explanation: "All those components." },
+            { text: "What can be found in SAM file?", options: ["Installed software","Usernames and hashed passwords","USB history","Boot time"], correctIndex: 1, explanation: "Usernames and hashed passwords." },
+            { text: "After finding hashed passwords, what can investigator do?", options: ["Arrest","Use tool to un-hash and login","Delete SAM","Only copy"], correctIndex: 1, explanation: "Use tool to view un-hashed password." },
+            { text: "Which files contain installed software and installation dates?", options: ["SAM & SECURITY","SECURITY, SOFTWARE, SYSTEM","NTUSER.dat only","user.dat"], correctIndex: 1, explanation: "SECURITY, SOFTWARE, SYSTEM." },
+            { text: "What does NTUSER.dat contain?", options: ["System hardware","User logon profile and settings","SAM","USB logs"], correctIndex: 1, explanation: "User logon profile and settings." },
+            { text: "Registry files are referred to as?", options: ["Registry nodes","Hive Keys (HKey)","Registry entries","System dumps"], correctIndex: 1, explanation: "Hive Keys." },
+            { text: "What info can be found in Registry besides user settings?", options: ["Crash logs","USB devices, recent programs, installed software","Browsing history","Emails"], correctIndex: 1, explanation: "USB devices, recent programs, installed software." },
+            { text: "Location of HKEY_LOCAL_MACHINE\\SAM?", options: ["C:\\Windows\\system32\\config\\SAM","C:\\Windows\\SAM","C:\\Windows\\System32\\SAM.dat","C:\\Windows\\Registry\\SAM"], correctIndex: 0, explanation: "C:\\Windows\\system32\\config\\SAM." },
+            { text: "Location of HKEY_LOCAL_MACHINE\\SOFTWARE?", options: ["C:\\Windows\\system32\\config\\software","C:\\Windows\\Software","C:\\Windows\\System32\\software.dat","C:\\Windows\\Registry\\SOFTWARE"], correctIndex: 0, explanation: "C:\\Windows\\system32\\config\\software." },
+            { text: "Location of HKEY_LOCAL_MACHINE\\SYSTEM?", options: ["C:\\Windows\\system32\\config\\system","C:\\Windows\\System","C:\\Windows\\System32\\system.dat","C:\\Windows\\Registry\\SYSTEM"], correctIndex: 0, explanation: "C:\\Windows\\system32\\config\\system." },
+            { text: "Windows 9x/ME registry files?", options: ["SAM & SECURITY","NTUSER.dat and SYSTEM.dat","user.dat and system.dat","SOFTWARE and SYSTEM"], correctIndex: 2, explanation: "user.dat and system.dat." },
+            { text: "Viewing SAM on booted system: what happens?", options: ["See all passwords","Cannot see password keys","Crash","Auto-deleted"], correctIndex: 1, explanation: "Cannot see password keys on live system." },
+            { text: "Which is NOT a registry viewer tool mentioned?", options: ["FTK Registry Viewer","Belkasoft Registry Viewer","RegRipper","Windows Event Viewer"], correctIndex: 3, explanation: "Windows Event Viewer not mentioned." },
+            { text: "Why be careful with Registry Editor?", options: ["May crash OS","Might break Registry/computer","Deletes files","Requires password"], correctIndex: 1, explanation: "Don't make changes – might break Registry." }
+        ], short: [
+            { text: "What is Windows Registry and why important for forensics?", modelAnswer: "Hierarchical database of low-level settings; contains usernames, hashed passwords, installed software, USB history." },
+            { text: "Name five main Hive Keys and what each holds.", modelAnswer: "SAM: usernames/passwords; SECURITY: security settings; SOFTWARE: installed software; SYSTEM: system config; NTUSER.dat: user profile." },
+            { text: "Difference between viewing SAM on live system vs forensic image?", modelAnswer: "Live: cannot see password keys. Forensic image: can retrieve hashes." },
+            { text: "Give three Registry file paths (NT based).", modelAnswer: "SAM: C:\\Windows\\system32\\config\\SAM; SECURITY: ...\\SECURITY; SOFTWARE: ...\\software." },
+            { text: "List three tools to analyse Registry from forensic image.", modelAnswer: "FTK Registry Viewer, Belkasoft Registry Viewer, RegRipper." }
+        ] },
+        { id: 8, name: "Legislation Tasks (Lab 6)", mcqs: [
+            { text: "Which is NOT a case type listed for digital evidence investigation?", options: ["Murder","Trade Secrets","Cyberterrorism","Data Protection"], correctIndex: 2, explanation: "List: murder, trade secrets, copyright, data protection – no cyberterrorism." },
+            { text: "What should you create to document your research on cases?", options: ["Spreadsheet","Blog post","PowerPoint","Handwritten report"], correctIndex: 1, explanation: "Create a blog post." },
+            { text: "What aspect of Computer Misuse Act penalties should you consider?", options: ["History","Levels of fines/imprisonment vs crime level","Technical details","Number of prosecutions"], correctIndex: 1, explanation: "Do fines/imprisonment adequately reflect crime level?" },
+            { text: "What role are you asked to take regarding update to CMA 1990?", options: ["Prosecutor","Judge","Consultant","Defendant"], correctIndex: 2, explanation: "Consult on an update." },
+            { text: "What must you find from another country to compare with UK CMA 1990?", options: ["Data protection law","Copyright law","Similar piece of legislation","Human rights law"], correctIndex: 2, explanation: "Similar legislation." }
+        ], short: [
+            { text: "Four case types for researching digital evidence.", modelAnswer: "Murder, Trade Secrets, Copyright infringement, Data Protection." },
+            { text: "Two specific questions about CMA 1990 penalties.", modelAnswer: "1. What are the levels of fines/imprisonment? 2. Do they adequately reflect the crime level?" },
+            { text: "What must your proposal to update CMA include to be approved?", modelAnswer: "Applicable evidence to support suggestions; strong reasoning." },
+            { text: "Three things when comparing UK legislation with another country's similar law.", modelAnswer: "Compare/contrast, identify what each can learn, add discussion to blog post." },
+            { text: "Three types of changes you can suggest to CMA 1990.", modelAnswer: "Add, remove, or amend existing provisions." }
+        ] },
+        { id: 9, name: "Mobile Acquisition", mcqs: [
+            { text: "What does mobile acquisition typically use?", options: ["Standard USB cable","Specialist kit with cables and adapter","Bluetooth","Network cable"], correctIndex: 1, explanation: "Specialist kit with many cables and adapter." },
+            { text: "Two companies mentioned for mobile acquisition kits?", options: ["Microsoft & Apple","Cellebrite & MSAB","Graykey & UFED","EnCase & FTK"], correctIndex: 1, explanation: "Cellebrite and MSAB." },
+            { text: "Name of adapter used with Cellebrite kit?", options: ["Graykey","UFED device adapter","Write-blocker","Faraday"], correctIndex: 1, explanation: "UFED device adapter." },
+            { text: "Key difference between UFED device and hardware write blocker?", options: ["Faster","UFED does not write block","Only for computers","No cables"], correctIndex: 1, explanation: "UFED does not write block." },
+            { text: "Why might mobile device need software downgrade?", options: ["Charge faster","To allow forensic imaging","Unlock SIM","Erase data"], correctIndex: 1, explanation: "So it can be forensically imaged." },
+            { text: "What does UFED adapter provide to mobile device?", options: ["Only power","Only data","Both power and data","Neither"], correctIndex: 2, explanation: "Both power and data." },
+            { text: "Software law enforcement can use for passcode-locked devices?", options: ["Cellebrite","MSAB","Graykey","UFED"], correctIndex: 2, explanation: "Graykey." },
+            { text: "Why academic institute lacks Graykey?", options: ["Expensive","Only law enforcement – not available to academia","Doesn't work","Illegal"], correctIndex: 1, explanation: "Not available to academic institutes." },
+            { text: "First step to isolate phone from network?", options: ["Turn off","Airplane mode","Remove battery","Take out SIM"], correctIndex: 1, explanation: "Put device in airplane mode." },
+            { text: "Why no cable hanging out of Faraday bag?", options: ["Overheat","Acts as antenna, allows remote wipe","Drains battery","Damages cable"], correctIndex: 1, explanation: "Cable acts as antenna – remote wipe risk." },
+            { text: "What to place inside normal evidence bag after Faraday?", options: ["Phone alone","Faraday bag containing device","Battery pack","Cables"], correctIndex: 1, explanation: "Put Faraday bag inside normal evidence bag." },
+            { text: "Should you turn off a mobile device at scene?", options: ["Yes always","No – do not turn off or on","Only if low battery","Only if ringing"], correctIndex: 1, explanation: "Do not turn off, do not turn on." },
+            { text: "What should you try to obtain where possible?", options: ["IMEI","Mobile passcode","SIM PIN","Receipt"], correctIndex: 1, explanation: "Get the mobile passcode." },
+            { text: "Why turn off lock screen?", options: ["Save battery","Prevent locking during acquisition","Faster charge","Delete notifications"], correctIndex: 1, explanation: "To prevent screen timeout and lock during acquisition." },
+            { text: "Purpose of Faraday bag for each device?", options: ["Organisation","Prevent remote wipe / signals","Charge device","Easier carry"], correctIndex: 1, explanation: "Prevents remote wiping or changes." }
+        ], short: [
+            { text: "Steps to isolate mobile phone from network before acquisition.", modelAnswer: "Airplane mode, turn off lock screen, use Faraday bag individually, put Faraday bag inside evidence bag. Do not turn off/on." },
+            { text: "Why is cable hanging out of Faraday bag a problem?", modelAnswer: "Acts as antenna, could allow remote wipe or changes." },
+            { text: "Difference between UFED and hardware write blocker.", modelAnswer: "Write blocker prevents writes; UFED does not write block – allows both power and data." },
+            { text: "Why might mobile imaging be complicated?", modelAnswer: "Device locked or does not allow full data extraction; Graykey not always available." },
+            { text: "Two forbidden actions regarding mobile device power state?", modelAnswer: "Do not turn off; do not turn on." }
+        ] }
+    ];
+
+    // ---------- DOM elements ----------
+    const docCheckboxesDiv = document.getElementById("docCheckboxes");
+    const difficultySelect = document.getElementById("difficultySelect");
+    const typeFilter = document.getElementById("typeFilter");
+    const modeAllBtn = document.getElementById("modeAllBtn");
+    const modeOneBtn = document.getElementById("ModeOneBtn");
+    const resetBtn = document.getElementById("resetQuizBtn");
+    const submitScoreBtn = document.getElementById("submitScoreBtn");
+    const questionsPanel = document.getElementById("questionsPanel");
+    const progressTextSpan = document.getElementById("progressText");
+    const progressFillDiv = document.getElementById("progressFill");
+    const scoreDisplayDiv = document.getElementById("scoreDisplay");
+    const timerContainer = document.getElementById("timerContainer");
+    const globalTimerDisplay = document.getElementById("globalTimerDisplay");
+
+    // State
+    let selectedDocIds = [1,2,3,4,5,6,8,9]; // all selected by default
+    let currentDifficulty = "easy";
+    let currentTypeFilter = "all";
+    let currentDisplayMode = "all";
+    let currentQuestionIndex = 0;
+    let userAnswers = {};   // key: `mcq_${docId}_${mcqIndex}` or `short_${docId}_${shortIndex}`
+    let totalMcqs = 0;
+    let combinedMcqs = [];   // { docId, mcqIndex, questionObj }
+    let combinedShorts = [];
+    let timerInterval = null;
+    let timeRemainingSeconds = 0;
+    let quizSubmitted = false;
+
+    // Helper: rebuild combined MCQ list based on selectedDocIds
+    function rebuildCombinedQuestions() {
+        combinedMcqs = [];
+        combinedShorts = [];
+        for (let doc of documentsData) {
+            if (!selectedDocIds.includes(doc.id)) continue;
+            for (let idx = 0; idx < doc.mcqs.length; idx++) {
+                combinedMcqs.push({
+                    docId: doc.id,
+                    mcqIndex: idx,
+                    question: doc.mcqs[idx]
+                });
+            }
+            for (let idx = 0; idx < doc.short.length; idx++) {
+                combinedShorts.push({
+                    docId: doc.id,
+                    shortIndex: idx,
+                    question: doc.short[idx]
+                });
+            }
+        }
+        totalMcqs = combinedMcqs.length;
+        document.getElementById("totalMcqInfo").innerText = `📊 Total MCQs selected: ${totalMcqs} (30 seconds each in Hard mode)`;
+    }
+
+    // reset timer (stop existing)
+    function stopTimer() {
+        if (timerInterval) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+    }
+
+    function startTimer() {
+        if (currentDifficulty !== "hard") return;
+        if (quizSubmitted) return;
+        stopTimer();
+        // calculate time: 30 seconds per MCQ
+        const totalSeconds = totalMcqs * 30;
+        timeRemainingSeconds = totalSeconds;
+        updateTimerDisplay();
+        timerContainer.classList.remove("hidden");
+        timerInterval = setInterval(() => {
+            if (quizSubmitted) return;
+            if (timeRemainingSeconds <= 1) {
+                // time's up – auto submit
+                clearInterval(timerInterval);
+                timerInterval = null;
+                globalTimerDisplay.innerText = "00:00";
+                if (!quizSubmitted) {
+                    submitScore(true); // auto submit
+                }
+            } else {
+                timeRemainingSeconds--;
+                updateTimerDisplay();
+            }
+        }, 1000);
+    }
+
+    function updateTimerDisplay() {
+        const mins = Math.floor(timeRemainingSeconds / 60);
+        const secs = timeRemainingSeconds % 60;
+        globalTimerDisplay.innerText = `${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
+        if (timeRemainingSeconds < 60) globalTimerDisplay.classList.add("warning-timer");
+        else globalTimerDisplay.classList.remove("warning-timer");
+    }
+
+    // Answer tracking
+    function getAnswerKey(docId, type, idx) {
+        return `${type}_${docId}_${idx}`;
+    }
+
+    function markMcqAnswered(docId, mcqIndex, selectedValue) {
+        const key = getAnswerKey(docId, "mcq", mcqIndex);
+        userAnswers[key] = selectedValue;
+        updateProgress();
+    }
+
+    function updateProgress() {
+        let answered = 0;
+        for (let i = 0; i < combinedMcqs.length; i++) {
+            const m = combinedMcqs[i];
+            const key = getAnswerKey(m.docId, "mcq", m.mcqIndex);
+            if (userAnswers[key] !== undefined && userAnswers[key] !== "") answered++;
+        }
+        const percent = totalMcqs === 0 ? 0 : (answered / totalMcqs) * 100;
+        progressFillDiv.style.width = percent + "%";
+        progressTextSpan.innerText = `Answered ${answered} / ${totalMcqs} MCQs`;
+    }
+
+    function resetQuiz() {
+        stopTimer();
+        userAnswers = {};
+        quizSubmitted = false;
+        scoreDisplayDiv.classList.add("hidden");
+        scoreDisplayDiv.innerHTML = "";
+        currentQuestionIndex = 0;
+        if (currentDifficulty === "hard") {
+            startTimer();
+        } else {
+            timerContainer.classList.add("hidden");
+        }
+        render();
+        updateProgress();
+    }
+
+    // Scoring
+    function submitScore(isAuto = false) {
+        if (quizSubmitted) return;
+        quizSubmitted = true;
+        stopTimer();
+        let correct = 0;
+        let total = combinedMcqs.length;
+        for (let i = 0; i < combinedMcqs.length; i++) {
+            const m = combinedMcqs[i];
+            const key = getAnswerKey(m.docId, "mcq", m.mcqIndex);
+            const selected = userAnswers[key];
+            const isCorrect = (selected !== undefined && selected !== "" && parseInt(selected) === m.question.correctIndex);
+            if (isCorrect) correct++;
+            // highlight cards if in all-at-once mode
+            if (currentDisplayMode === "all") {
+                const card = document.getElementById(`card_${m.docId}_${m.mcqIndex}`);
+                if (card) {
+                    if (isCorrect) card.classList.add("correct-highlight");
+                    else if (selected !== undefined) card.classList.add("incorrect-highlight");
+                }
+            }
+        }
+        scoreDisplayDiv.innerHTML = `🎯 Score: ${correct} / ${total} MCQs correct ${isAuto ? "(auto-submitted due to timer)" : ""}`;
+        scoreDisplayDiv.classList.remove("hidden");
+    }
+
+    // Render based on filters & mode
+    function render() {
+        if (!selectedDocIds.length) {
+            questionsPanel.innerHTML = "<p>⚠️ Please select at least one document.</p>";
+            return;
+        }
+        rebuildCombinedQuestions();
+        let filteredItems = [];
+        if (currentTypeFilter === "all") {
+            filteredItems = [...combinedMcqs.map((m, idx) => ({ type: "mcq", data: m, idx })), ...combinedShorts.map((s, idx) => ({ type: "short", data: s, idx }))];
+        } else if (currentTypeFilter === "mcq") {
+            filteredItems = combinedMcqs.map((m, idx) => ({ type: "mcq", data: m, idx }));
+        } else {
+            filteredItems = combinedShorts.map((s, idx) => ({ type: "short", data: s, idx }));
+        }
+
+        if (currentDisplayMode === "all") {
+            renderAllMode(filteredItems);
+        } else {
+            if (currentQuestionIndex >= filteredItems.length) currentQuestionIndex = 0;
+            renderOneByOneMode(filteredItems);
+        }
+        updateProgress();
+    }
+
+    function renderAllMode(items) {
+        let html = "";
+        for (let i = 0; i < items.length; i++) {
+            const item = items[i];
+            if (item.type === "mcq") {
+                const m = item.data;
+                const key = getAnswerKey(m.docId, "mcq", m.mcqIndex);
+                const selectedVal = userAnswers[key] !== undefined ? userAnswers[key] : "";
+                const optionsHtml = m.question.options.map((opt, optIdx) => {
+                    const letter = String.fromCharCode(65+optIdx);
+                    const checked = (selectedVal === optIdx.toString()) ? "checked" : "";
+                    return `<div class="option"><label><input type="radio" name="mcq_${m.docId}_${m.mcqIndex}" value="${optIdx}" ${checked} onchange="markMcqAnswer(${m.docId}, ${m.mcqIndex}, ${optIdx})"> ${letter}. ${opt}</label></div>`;
+                }).join('');
+                const revealBtn = (currentDifficulty === "easy") ? `<button class="btn-reveal" onclick="revealMcq(${m.docId}, ${m.mcqIndex})">🔍 Show Correct Answer</button>` : '';
+                html += `<div class="question-card" id="card_${m.docId}_${m.mcqIndex}">
+                            <div class="q-text">${i+1}. ${m.question.text}</div>
+                            <div class="options">${optionsHtml}</div>
+                            ${revealBtn}
+                            <div id="expl_${m.docId}_${m.mcqIndex}" class="answer-area hidden"><div class="correct-answer">✅ Correct: ${m.question.options[m.question.correctIndex]}</div><div class="explanation">📖 ${m.question.explanation}</div></div>
+                        </div>`;
+            } else {
+                const s = item.data;
+                const key = getAnswerKey(s.docId, "short", s.shortIndex);
+                const textVal = userAnswers[key] || "";
+                const modelBtn = (currentDifficulty === "easy") ? `<button class="btn-model" onclick="revealShort(${s.docId}, ${s.shortIndex})">📖 Show Model Answer</button>` : '';
+                html += `<div class="question-card">
+                            <div class="q-text">${i+1}. ${s.question.text}</div>
+                            <textarea rows="3" placeholder="Type your answer..." onchange="saveShortAnswer(${s.docId}, ${s.shortIndex}, this.value)">${textVal}</textarea>
+                            ${modelBtn}
+                            <div id="short_${s.docId}_${s.shortIndex}" class="answer-area hidden"><div class="explanation">📝 Model Answer: ${s.question.modelAnswer}</div></div>
+                        </div>`;
+            }
+        }
+        questionsPanel.innerHTML = html;
+    }
+
+    function renderOneByOneMode(items) {
+        if (items.length === 0) {
+            questionsPanel.innerHTML = "<p>No questions match filter.</p>";
+            return;
+        }
+        const item = items[currentQuestionIndex];
+        let html = `<div class="navigation"><button id="prevBtn" ${currentQuestionIndex===0?'disabled':''}>◀ Previous</button><span>Question ${currentQuestionIndex+1} of ${items.length}</span><button id="nextBtn" ${currentQuestionIndex===items.length-1?'disabled':''}>Next ▶</button></div>`;
+        if (item.type === "mcq") {
+            const m = item.data;
+            const key = getAnswerKey(m.docId, "mcq", m.mcqIndex);
+            const selectedVal = userAnswers[key] !== undefined ? userAnswers[key] : "";
+            const optionsHtml = m.question.options.map((opt, optIdx) => {
+                const letter = String.fromCharCode(65+optIdx);
+                const checked = (selectedVal === optIdx.toString()) ? "checked" : "";
+                return `<div class="option"><label><input type="radio" name="one_mcq" value="${optIdx}" ${checked} onchange="markMcqAnswer(${m.docId}, ${m.mcqIndex}, ${optIdx})"> ${letter}. ${opt}</label></div>`;
+            }).join('');
+            const revealBtn = (currentDifficulty === "easy") ? `<button class="btn-reveal" onclick="revealMcq(${m.docId}, ${m.mcqIndex})">🔍 Show Correct Answer</button>` : '';
+            html += `<div class="question-card"><div class="q-text">${m.question.text}</div><div class="options">${optionsHtml}</div>${revealBtn}<div id="expl_${m.docId}_${m.mcqIndex}" class="answer-area hidden"><div class="correct-answer">✅ Correct: ${m.question.options[m.question.correctIndex]}</div><div class="explanation">📖 ${m.question.explanation}</div></div></div>`;
+        } else {
+            const s = item.data;
+            const key = getAnswerKey(s.docId, "short", s.shortIndex);
+            const textVal = userAnswers[key] || "";
+            const modelBtn = (currentDifficulty === "easy") ? `<button class="btn-model" onclick="revealShort(${s.docId}, ${s.shortIndex})">📖 Show Model Answer</button>` : '';
+            html += `<div class="question-card"><div class="q-text">${s.question.text}</div><textarea rows="3" placeholder="Type your answer..." onchange="saveShortAnswer(${s.docId}, ${s.shortIndex}, this.value)">${textVal}</textarea>${modelBtn}<div id="short_${s.docId}_${s.shortIndex}" class="answer-area hidden"><div class="explanation">📝 Model Answer: ${s.question.modelAnswer}</div></div></div>`;
+        }
+        html += `<div class="navigation"><button id="prevBtn2" ${currentQuestionIndex===0?'disabled':''}>◀ Previous</button><span>Question ${currentQuestionIndex+1} of ${items.length}</span><button id="nextBtn2" ${currentQuestionIndex===items.length-1?'disabled':''}>Next ▶</button></div>`;
+        questionsPanel.innerHTML = html;
+        document.getElementById("prevBtn")?.addEventListener("click", () => { if(currentQuestionIndex>0){ currentQuestionIndex--; render(); } });
+        document.getElementById("nextBtn")?.addEventListener("click", () => { if(currentQuestionIndex<items.length-1){ currentQuestionIndex++; render(); } });
+        document.getElementById("prevBtn2")?.addEventListener("click", () => { if(currentQuestionIndex>0){ currentQuestionIndex--; render(); } });
+        document.getElementById("nextBtn2")?.addEventListener("click", () => { if(currentQuestionIndex<items.length-1){ currentQuestionIndex++; render(); } });
+    }
+
+    // Expose global functions
+    window.markMcqAnswer = (docId, mcqIndex, val) => {
+        if (quizSubmitted) return;
+        const key = getAnswerKey(docId, "mcq", mcqIndex);
+        userAnswers[key] = val.toString();
+        updateProgress();
+        // re-render only in one-by-one mode? For simplicity, just update progress, no re-render needed
+    };
+    window.saveShortAnswer = (docId, shortIndex, val) => {
+        const key = getAnswerKey(docId, "short", shortIndex);
+        userAnswers[key] = val;
+    };
+    window.revealMcq = (docId, mcqIndex) => {
+        const el = document.getElementById(`expl_${docId}_${mcqIndex}`);
+        if (el) el.classList.toggle("hidden");
+    };
+    window.revealShort = (docId, shortIndex) => {
+        const el = document.getElementById(`short_${docId}_${shortIndex}`);
+        if (el) el.classList.toggle("hidden");
+    };
+
+    // Document checkbox creation
+    function buildDocCheckboxes() {
+        docCheckboxesDiv.innerHTML = "";
+        documentsData.forEach(doc => {
+            const label = document.createElement("label");
+            const cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.value = doc.id;
+            cb.checked = selectedDocIds.includes(doc.id);
+            cb.addEventListener("change", (e) => {
+                if (e.target.checked) {
+                    if (!selectedDocIds.includes(doc.id)) selectedDocIds.push(doc.id);
+                } else {
+                    selectedDocIds = selectedDocIds.filter(id => id !== doc.id);
+                }
+                resetQuiz();
+                render();
+            });
+            label.appendChild(cb);
+            label.appendChild(document.createTextNode(` ${doc.name} (${doc.mcqs.length} MCQs)`));
+            docCheckboxesDiv.appendChild(label);
+        });
+    }
+
+    // Event listeners
+    difficultySelect.addEventListener("change", (e) => {
+        currentDifficulty = e.target.value;
+        resetQuiz();
+    });
+    typeFilter.addEventListener("change", (e) => {
+        currentTypeFilter = e.target.value;
+        currentQuestionIndex = 0;
+        render();
+    });
+    modeAllBtn.addEventListener("click", () => {
+        currentDisplayMode = "all";
+        modeAllBtn.classList.add("mode-active");
+        modeOneBtn.classList.remove("mode-active");
+        currentQuestionIndex = 0;
+        render();
+    });
+    modeOneBtn.addEventListener("click", () => {
+        currentDisplayMode = "one";
+        modeOneBtn.classList.add("mode-active");
+        modeAllBtn.classList.remove("mode-active");
+        currentQuestionIndex = 0;
+        render();
+    });
+    resetBtn.addEventListener("click", () => resetQuiz());
+    submitScoreBtn.addEventListener("click", () => submitScore(false));
+
+    buildDocCheckboxes();
+    resetQuiz();
+    render();
+</script>
+</body>
+</html>
